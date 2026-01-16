@@ -1,0 +1,19 @@
+[package]
+name = "cargo-inherit"
+version = "0.1.0"
+edition = "2024"
+description = "A Cargo tool to automatically inherit keys from the workspace"
+repository = "https://github.com/clubby789/cargo-inherit"
+authors = ["Jamie Hill-Daniel <jamie@hill-daniel.co.uk>"]
+license = "MIT"
+keywords = ["cargo", "workspace", "inheritance", "dependencies"]
+categories = ["development-tools::cargo-plugins", "command-line-utilities"]
+
+[dependencies]
+anyhow = "1.0.100"
+argh = "0.1.13"
+clap = { version = "4.5.54", features = ["derive"] }
+fs-err = "3.2.2"
+glob = "0.3.3"
+thiserror = "2.0.17"
+toml_edit = "0.24.0"
