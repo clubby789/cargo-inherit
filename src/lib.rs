@@ -1,10 +1,16 @@
+use crate::dependencies::InheritDependencyOptions;
 use crate::package::IneritPackageOptions;
 
+pub mod dependencies;
 pub mod package;
 mod utils;
 
 pub fn inherit_package(options: IneritPackageOptions) -> Result<(), InheritError> {
     package::inherit(options)
+}
+
+pub fn inherit_dependencies(options: InheritDependencyOptions) -> Result<(), InheritError> {
+    dependencies::inherit(options)
 }
 
 #[derive(thiserror::Error, Debug)]

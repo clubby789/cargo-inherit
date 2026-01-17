@@ -4,7 +4,7 @@ use std::{
     collections::HashMap,
     path::{Path, PathBuf},
 };
-use toml_edit::{DocumentMut, Table};
+use toml_edit::{Array, DocumentMut, Table, TableLike};
 
 use crate::InheritError;
 
@@ -56,6 +56,13 @@ impl Workspace {
         })
     }
 
+    /// Gets a reference to the `workspace` table.
+    pub(crate) fn workspace(&self) -> &Table {
+        self.manifest["workspace"]
+            .as_table()
+            .expect("checked in constructor")
+    }
+
     /// Gets a mutable reference to the `workspace` table.
     pub(crate) fn workspace_mut(&mut self) -> &mut Table {
         self.manifest["workspace"]
@@ -70,6 +77,15 @@ impl Workspace {
             .or_insert_with(toml_edit::table)
             .as_table_mut()
             .expect("checked in constructor")
+    }
+
+    /// Remap a relative path from a member to be relative to the workspace root
+    pub(crate) fn remap_member_relative_path(&self, member: &str, path: &Path) -> PathBuf {
+        let full_path = Path::new(member).join(path).canonicalize().unwrap();
+        full_path
+            .strip_prefix(&self.root_directory)
+            .expect("all member paths will be within root directory")
+            .to_path_buf()
     }
 
     /// Write the updated manifests back to disk
@@ -124,4 +140,75 @@ fn workspace_members(
         }
     }
     Ok(expanded_members)
+}
+
+pub(crate) fn get_table<'table, T: TableLike>(
+    table: &'table T,
+    key: &str,
+) -> Result<Option<&'table Table>, InheritError> {
+    table
+        .get(key)
+        .map(|v| {
+            v.as_table()
+                .ok_or_else(|| InheritError::CargoToml(format!("expected `{key}` to be a table")))
+        })
+        .transpose()
+}
+
+pub(crate) fn get_array<'table, T: TableLike>(
+    table: &'table T,
+    key: &str,
+) -> Result<Option<&'table Array>, InheritError> {
+    table
+        .get(key)
+        .map(|v| {
+            v.as_array()
+                .ok_or_else(|| InheritError::CargoToml(format!("expected `{key}` to be an array")))
+        })
+        .transpose()
+}
+
+pub(crate) fn get_bool<T: TableLike>(table: &T, key: &str) -> Result<Option<bool>, InheritError> {
+    table
+        .get(key)
+        .map(|v| {
+            v.as_bool().ok_or_else(|| {
+                InheritError::CargoToml(format!("expected `{key}` to be a boolean`"))
+            })
+        })
+        .transpose()
+}
+
+pub(crate) fn get_string<'table, T: TableLike>(
+    table: &'table T,
+    key: &str,
+) -> Result<Option<&'table str>, InheritError> {
+    table
+        .get(key)
+        .map(|v| {
+            v.as_str()
+                .ok_or_else(|| InheritError::CargoToml(format!("expected `{key}` to be a string`")))
+        })
+        .transpose()
+}
+
+pub(crate) fn get_string_array<T: TableLike>(
+    table: &T,
+    key: &str,
+) -> Result<Option<Vec<String>>, InheritError> {
+    get_array(table, key)?
+        .map(|arr| {
+            arr.iter()
+                .map(|v| {
+                    v.as_str()
+                        .ok_or_else(|| {
+                            InheritError::CargoToml(format!(
+                                "`{key}` should be an array of strings"
+                            ))
+                        })
+                        .map(|s| s.to_owned())
+                })
+                .collect::<Result<Vec<String>, _>>()
+        })
+        .transpose()
 }

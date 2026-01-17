@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use cargo_inherit::package::IneritPackageOptions;
+use cargo_inherit::{dependencies::InheritDependencyOptions, package::IneritPackageOptions};
 use clap::{Args, Parser};
 
 #[derive(Parser, Debug)]
@@ -18,6 +18,8 @@ struct CargoCommand {
 enum Command {
     #[command(name = "package")]
     Package(InheritPackage),
+    #[command(name = "dependencies")]
+    Dependencies(InheritDependencies),
 }
 
 #[derive(Args, Debug)]
@@ -75,6 +77,13 @@ struct InheritPackage {
     no_version: bool,
 }
 
+#[derive(Args, Debug)]
+struct InheritDependencies {
+    /// Only inherit dependencies present in more than one member
+    #[arg(long)]
+    only_shared: bool,
+}
+
 fn main() -> anyhow::Result<()> {
     let cmd = CargoCommand::parse();
     match cmd.command {
@@ -100,6 +109,14 @@ fn main() -> anyhow::Result<()> {
                 version: !options.no_version,
             };
             cargo_inherit::inherit_package(options)?
+        }
+        Command::Dependencies(options) => {
+            let options = InheritDependencyOptions {
+                exclude_members: cmd.exclude,
+                only_shared: options.only_shared,
+                print_warnings: true,
+            };
+            cargo_inherit::inherit_dependencies(options)?
         }
     }
 
