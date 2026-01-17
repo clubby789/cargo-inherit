@@ -1,6 +1,7 @@
 use crate::package::IneritPackageOptions;
 
 pub mod package;
+mod utils;
 
 pub fn inherit_package(options: IneritPackageOptions) -> Result<(), InheritError> {
     package::inherit(options)
