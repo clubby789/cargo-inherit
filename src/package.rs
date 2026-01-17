@@ -95,7 +95,7 @@ fn inherit_key(
                     .into_iter()
                     .map(|c| {
                         PathBuf::from(c)
-                            .strip_prefix(&workspace_manifest_directory)
+                            .strip_prefix(workspace_manifest_directory)
                             .expect("paths were constructed using this base")
                             .display()
                             .to_string()
@@ -117,9 +117,7 @@ fn inherit_key(
                 .or_insert_with(toml_edit::table)
                 .as_table_mut()
                 .ok_or_else(|| {
-                    InheritError::CargoToml(format!(
-                        "`workspace.package` (in `Cargo.toml`) should be a table"
-                    ))
+                    InheritError::CargoToml("`workspace.package` (in `Cargo.toml`) should be a table".to_string())
                 })?
                 .insert(key, value(inherited_value));
 
@@ -164,7 +162,7 @@ pub(crate) fn inherit(options: IneritPackageOptions) -> Result<(), InheritError>
         .and_then(|p| p.as_table().cloned())
         .unwrap_or_default();
     let members = workspace_members(
-        &workspace,
+        workspace,
         workspace_manifest_directory,
         &options.exclude_members,
     )?;
